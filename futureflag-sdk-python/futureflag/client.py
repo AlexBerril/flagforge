@@ -15,7 +15,7 @@ class FlagMode(str, Enum):
     BACKGROUND_WAIT = "background_wait"
 
 
-DEFAULT_BASE_URL = "http://127.0.0.1:8000"
+DEFAULT_BASE_URL = "https://flagforge.thefinscope.com/api"
 
 
 class FutureFlagClient:

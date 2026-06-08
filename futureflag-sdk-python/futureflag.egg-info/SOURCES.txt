@@ -1,0 +1,11 @@
+README.md
+pyproject.toml
+futureflag/__init__.py
+futureflag/cache.py
+futureflag/client.py
+futureflag/exceptions.py
+futureflag.egg-info/PKG-INFO
+futureflag.egg-info/SOURCES.txt
+futureflag.egg-info/dependency_links.txt
+futureflag.egg-info/requires.txt
+futureflag.egg-info/top_level.txt

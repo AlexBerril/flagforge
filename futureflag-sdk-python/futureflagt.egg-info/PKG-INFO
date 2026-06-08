@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: futureflagt
+Version: 0.1.0
+Summary: Python SDK for FutureFlagt
+Requires-Python: >=3.11
+Requires-Dist: requests>=2.32.0

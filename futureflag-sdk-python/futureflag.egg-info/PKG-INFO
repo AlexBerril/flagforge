@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: futureflag
+Version: 0.1.0
+Summary: Python SDK for FutureFlag
+Requires-Python: >=3.11
+Requires-Dist: requests>=2.32.0
