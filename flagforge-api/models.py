@@ -40,21 +40,38 @@ class Environment(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
                                                  onupdate=func.now(), nullable=False, )
 
-class Parameter(Base):
-    __tablename__ = "parameters"
-    __table_args__ = (
-        UniqueConstraint("environment_id", "key", name="uq_parameters_environment_id_key"),
-    )
+class ParameterDefinition(Base):
+    __tablename__ = "parameter_definitions"
+    __table_args__ = (UniqueConstraint("project_id","key",name="uq_parameter_definitions_project_id_key",),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    environment_id: Mapped[int] = mapped_column(ForeignKey("environments.id"), nullable=False)
-    key: Mapped[str] = mapped_column(String(150), nullable=False)
-    type: Mapped[str] = mapped_column(String(150), nullable=False)
-    value: Mapped[dict | list | str | int | float | bool] = mapped_column(JSONB, nullable=False)
-    description: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    is_active: Mapped[bool] = mapped_column(default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False, )
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), nullable=False,)
+    key: Mapped[str] = mapped_column(String(150), nullable=False,)
+    type: Mapped[str] = mapped_column(String(150), nullable=False,)
+    description: Mapped[str | None] = mapped_column(String(150), nullable=True,)
+    is_active: Mapped[bool] = mapped_column(default=True, nullable=False,)
+    created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), server_default=func.now(), nullable=False,)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
+        nullable=False,)
+
+
+class ParameterValue(Base):
+    __tablename__ = "parameter_values"
+    __table_args__ = (
+        UniqueConstraint("parameter_id", "environment_id",
+            name="uq_parameter_values_parameter_id_environment_id",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    parameter_id: Mapped[int] = mapped_column(ForeignKey("parameter_definitions.id", ondelete="CASCADE"),
+        nullable=False,)
+    environment_id: Mapped[int] = mapped_column( ForeignKey("environments.id", ondelete="CASCADE"),
+        nullable=False,)
+    value: Mapped[dict | list | str | int | float | bool] = mapped_column(JSONB, nullable=False,)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False,)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
-                                                 onupdate=func.now(), nullable=False, )
+                                                 onupdate=func.now(), nullable=False,)
+
 
 class ApiToken(Base):
     __tablename__ = "api_tokens"
