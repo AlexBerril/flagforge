@@ -4,7 +4,7 @@ from starlette.requests import Request
 import os
 
 from app.database import engine
-from models import User, Project, Environment, Parameter
+from models import User, Project, Environment, ParameterDefinition, ParameterValue
 
 
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
@@ -60,13 +60,12 @@ class EnvironmentAdmin(ModelView, model=Environment):
     ]
 
 
-class ParameterAdmin(ModelView, model=Parameter):
-    column_list = [
-        Parameter.id,
-        Parameter.key,
-        Parameter.value,
-        Parameter.environment_id,
-    ]
+class ParameterDefinitionAdmin(ModelView, model=ParameterDefinition):
+    column_list = [ParameterDefinition.id, ParameterDefinition.project_id, ParameterDefinition.key, ParameterDefinition.type, ParameterDefinition.is_active]
+
+
+class ParameterValueAdmin(ModelView, model=ParameterValue):
+    column_list = [ParameterValue.id, ParameterValue.parameter_id, ParameterValue.environment_id, ParameterValue.value]
 
 
 def setup_admin(app):
@@ -83,4 +82,5 @@ def setup_admin(app):
     admin.add_view(UserAdmin)
     admin.add_view(ProjectAdmin)
     admin.add_view(EnvironmentAdmin)
-    admin.add_view(ParameterAdmin)
+    admin.add_view(ParameterDefinitionAdmin)
+    admin.add_view(ParameterValueAdmin)
