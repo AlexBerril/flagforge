@@ -3,14 +3,19 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
-from models import ApiToken, ParameterDefinition, ParameterValue
+from models import ApiToken, Environment, ParameterDefinition, ParameterValue
 
 
 router = APIRouter(tags=["SDK"])
+
+
+class SdkEvaluateRequest(BaseModel):
+    environment: str
 
 
 def hash_token(token: str) -> str:
@@ -31,6 +36,7 @@ def extract_bearer_token(authorization: str | None) -> str:
 
 @router.post("/sdk/evaluate")
 async def evaluate_flags(
+    data: SdkEvaluateRequest,
     authorization: str | None = Header(default=None),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
@@ -42,14 +48,29 @@ async def evaluate_flags(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid SDK token")
     if not api_token.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="SDK token is disabled")
+    environment_result = await db.execute(
+        select(Environment).where(Environment.project_id == api_token.project_id, Environment.name == data.environment)
+    )
+    environment = environment_result.scalar_one_or_none()
+    if environment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Environment not found")
     parameters_result = await db.execute(
         select(ParameterDefinition, ParameterValue)
         .join(ParameterValue, ParameterValue.parameter_id == ParameterDefinition.id)
-        .where(ParameterValue.environment_id == api_token.environment_id, ParameterDefinition.is_active.is_(True))
+        .where(
+            ParameterDefinition.project_id == api_token.project_id,
+            ParameterValue.environment_id == environment.id,
+            ParameterDefinition.is_active.is_(True),
+        )
         .order_by(ParameterDefinition.id)
     )
     rows = parameters_result.all()
     api_token.last_used_at = datetime.now(timezone.utc)
     await db.commit()
     flags = {parameter.key: value.value for parameter, value in rows}
-    return {"environment_id": api_token.environment_id, "flags": flags,}
+    return {
+        "project_id": api_token.project_id,
+        "environment_id": environment.id,
+        "environment": environment.name,
+        "flags": flags,
+    }

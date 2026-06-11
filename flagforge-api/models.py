@@ -75,10 +75,10 @@ class ParameterValue(Base):
 
 class ApiToken(Base):
     __tablename__ = "api_tokens"
-    __table_args__ = (UniqueConstraint("environment_id", "name", name="uq_api_tokens_environment_id_name"),)
+    __table_args__ = (UniqueConstraint("project_id", "name", name="uq_api_tokens_project_id_name"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
-    environment_id: Mapped[int] = mapped_column(ForeignKey("environments.id"), nullable=False)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     token_hash: Mapped[str] = mapped_column(String(150), nullable=False, unique=True)
     token_prefix: Mapped[str] = mapped_column(String(150), nullable=False, unique=True)
     is_active: Mapped[bool] = mapped_column(default=True)

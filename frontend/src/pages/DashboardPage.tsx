@@ -40,7 +40,7 @@ export function DashboardPage() {
   const [collapsedEnvironmentIds, setCollapsedEnvironmentIds] = useState<number[]>([]);
 
   const [parametersByEnvironmentId, setParametersByEnvironmentId] = useState<Record<number, Parameter[]>>({});
-  const [apiTokensByEnvironmentId, setApiTokensByEnvironmentId] = useState<Record<number, ApiToken[]>>({});
+  const [apiTokens, setApiTokens] = useState<ApiToken[]>([]);
 
   const [projectName, setProjectName] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
@@ -53,7 +53,6 @@ export function DashboardPage() {
   const [parameterValue, setParameterValue] = useState("false");
   const [parameterIsActive, setParameterIsActive] = useState(true);
 
-  const [apiTokenEnvironmentId, setApiTokenEnvironmentId] = useState<number | null>(null);
   const [apiTokenName, setApiTokenName] = useState("");
   const [createdPlainToken, setCreatedPlainToken] = useState("");
 
@@ -191,19 +190,13 @@ export function DashboardPage() {
     setParametersByEnvironmentId(result);
   }
 
-  async function loadApiTokensForEnvironments(environmentsData: Environment[]) {
-    const result: Record<number, ApiToken[]> = {};
-
-    await Promise.all(environmentsData.map(async (environment) => {
-      try {
-        result[environment.id] = await getApiTokens(environment.id);
-      } catch (error) {
-        console.error(error);
-        result[environment.id] = [];
-      }
-    }));
-
-    setApiTokensByEnvironmentId(result);
+  async function loadApiTokens(projectId: number) {
+    try {
+      setApiTokens(await getApiTokens(projectId));
+    } catch (error) {
+      console.error(error);
+      setApiTokens([]);
+    }
   }
 
   async function loadEnvironments(projectId: number) {
@@ -213,13 +206,13 @@ export function DashboardPage() {
       setEnvironments(data);
       setCollapsedEnvironmentIds([]);
 
-      await Promise.all([loadParametersForEnvironments(data), loadApiTokensForEnvironments(data)]);
+      await Promise.all([loadParametersForEnvironments(data), loadApiTokens(projectId)]);
     } catch (error) {
       console.error(error);
       setEnvironments([]);
       setCollapsedEnvironmentIds([]);
       setParametersByEnvironmentId({});
-      setApiTokensByEnvironmentId({});
+      setApiTokens([]);
     }
   }
 
@@ -405,7 +398,7 @@ export function DashboardPage() {
     resetParameterForm();
   }
 
-  async function handleToggleParameter(environmentId: number, parameter: Parameter) {
+  async function handleToggleParameter(_environmentId: number, parameter: Parameter) {
     if (!selectedProject) {
       return;
     }
@@ -425,16 +418,14 @@ export function DashboardPage() {
   }
 
   function resetApiTokenForm() {
-    setApiTokenEnvironmentId(null);
     setApiTokenName("");
     setEditingApiTokenId(null);
     setDeleteApiTokenId(null);
     setError("");
   }
 
-  function openCreateApiTokenModal(environmentId: number) {
+  function openCreateApiTokenModal() {
     resetApiTokenForm();
-    setApiTokenEnvironmentId(environmentId);
     setIsCreateApiTokenModalOpen(true);
   }
 
@@ -443,8 +434,7 @@ export function DashboardPage() {
     resetApiTokenForm();
   }
 
-  function openEditApiTokenModal(environmentId: number, token: ApiToken) {
-    setApiTokenEnvironmentId(environmentId);
+  function openEditApiTokenModal(token: ApiToken) {
     setEditingApiTokenId(token.id);
     setApiTokenName(token.name);
     setError("");
@@ -456,8 +446,7 @@ export function DashboardPage() {
     resetApiTokenForm();
   }
 
-  function openDeleteApiTokenModal(environmentId: number, tokenId: number) {
-    setApiTokenEnvironmentId(environmentId);
+  function openDeleteApiTokenModal(tokenId: number) {
     setDeleteApiTokenId(tokenId);
     setIsDeleteApiTokenModalOpen(true);
   }
@@ -491,7 +480,7 @@ export function DashboardPage() {
       setEnvironments([]);
       setCollapsedEnvironmentIds([]);
       setParametersByEnvironmentId({});
-      setApiTokensByEnvironmentId({});
+      setApiTokens([]);
 
       closeCreateProjectModal();
     } catch (error) {
@@ -560,7 +549,7 @@ export function DashboardPage() {
           setEnvironments([]);
           setCollapsedEnvironmentIds([]);
           setParametersByEnvironmentId({});
-          setApiTokensByEnvironmentId({});
+          setApiTokens([]);
         }
       }
 
@@ -646,12 +635,6 @@ export function DashboardPage() {
       setCollapsedEnvironmentIds((currentIds) => currentIds.filter((id) => id !== environmentIdToDelete));
 
       setParametersByEnvironmentId((current) => {
-        const next = { ...current };
-        delete next[environmentIdToDelete];
-        return next;
-      });
-
-      setApiTokensByEnvironmentId((current) => {
         const next = { ...current };
         delete next[environmentIdToDelete];
         return next;
@@ -759,7 +742,7 @@ export function DashboardPage() {
   async function handleCreateApiToken(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!apiTokenEnvironmentId) {
+    if (!selectedProject) {
       return;
     }
 
@@ -768,23 +751,18 @@ export function DashboardPage() {
       return;
     }
 
-    const targetEnvironmentId = apiTokenEnvironmentId;
-
     try {
       setError("");
       setIsSaving(true);
 
-      const newToken = await createApiToken(targetEnvironmentId, { name: apiTokenName });
-
-      setApiTokensByEnvironmentId((current) => ({
-        ...current,
-        [targetEnvironmentId]: [...(current[targetEnvironmentId] || []), newToken],
-      }));
+      const newToken = await createApiToken(selectedProject.id, { name: apiTokenName });
 
       setCreatedPlainToken(newToken.plain_token);
       setIsCreateApiTokenModalOpen(false);
       resetApiTokenForm();
       setIsCreatedApiTokenModalOpen(true);
+
+      await loadApiTokens(selectedProject.id);
     } catch (error) {
       console.error(error);
       setError("Не удалось создать API token.");
@@ -796,7 +774,7 @@ export function DashboardPage() {
   async function handleEditApiToken(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!apiTokenEnvironmentId || !editingApiTokenId) {
+    if (!selectedProject || !editingApiTokenId) {
       return;
     }
 
@@ -805,19 +783,12 @@ export function DashboardPage() {
       return;
     }
 
-    const targetEnvironmentId = apiTokenEnvironmentId;
-    const targetTokenId = editingApiTokenId;
-
     try {
       setError("");
       setIsSaving(true);
 
-      const updatedToken = await updateApiToken(targetEnvironmentId, targetTokenId, { name: apiTokenName });
-
-      setApiTokensByEnvironmentId((current) => ({
-        ...current,
-        [targetEnvironmentId]: (current[targetEnvironmentId] || []).map((token) => token.id === targetTokenId ? updatedToken : token),
-      }));
+      await updateApiToken(selectedProject.id, editingApiTokenId, { name: apiTokenName });
+      await loadApiTokens(selectedProject.id);
 
       closeEditApiTokenModal();
     } catch (error) {
@@ -828,17 +799,17 @@ export function DashboardPage() {
     }
   }
 
-  async function handleToggleApiToken(environmentId: number, token: ApiToken) {
+  async function handleToggleApiToken(token: ApiToken) {
+    if (!selectedProject) {
+      return;
+    }
+
     try {
       setError("");
       setIsSaving(true);
 
-      const updatedToken = await updateApiToken(environmentId, token.id, { is_active: !token.is_active });
-
-      setApiTokensByEnvironmentId((current) => ({
-        ...current,
-        [environmentId]: (current[environmentId] || []).map((currentToken) => currentToken.id === token.id ? updatedToken : currentToken),
-      }));
+      await updateApiToken(selectedProject.id, token.id, { is_active: !token.is_active });
+      await loadApiTokens(selectedProject.id);
     } catch (error) {
       console.error(error);
       setError("Не удалось изменить статус API token.");
@@ -848,22 +819,15 @@ export function DashboardPage() {
   }
 
   async function handleDeleteApiToken() {
-    if (!apiTokenEnvironmentId || !deleteApiTokenId) {
+    if (!selectedProject || !deleteApiTokenId) {
       return;
     }
-
-    const targetEnvironmentId = apiTokenEnvironmentId;
-    const targetTokenId = deleteApiTokenId;
 
     try {
       setIsSaving(true);
 
-      await deleteApiToken(targetEnvironmentId, targetTokenId);
-
-      setApiTokensByEnvironmentId((current) => ({
-        ...current,
-        [targetEnvironmentId]: (current[targetEnvironmentId] || []).filter((token) => token.id !== targetTokenId),
-      }));
+      await deleteApiToken(selectedProject.id, deleteApiTokenId);
+      await loadApiTokens(selectedProject.id);
 
       closeDeleteApiTokenModal();
     } catch (error) {
@@ -922,7 +886,6 @@ export function DashboardPage() {
 
         <div className="retro-top-panel">
           <span className="retro-username">{user?.email}</span>
-
           <button type="button" className="retro-button" onClick={handleLogout}>LOGOUT</button>
         </div>
 
@@ -944,6 +907,50 @@ export function DashboardPage() {
                 {selectedProject.description && <p>{selectedProject.description}</p>}
               </div>
 
+              <div className="retro-section">
+                <div className="selected-project-title-row">
+                  <h3>API Tokens</h3>
+                </div>
+
+                <table className="retro-table">
+                  <thead>
+                    <tr>
+                      <th>name</th>
+                      <th>prefix</th>
+                      <th>status</th>
+                      <th>last used</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {apiTokens.length === 0 ? (
+                      <tr>
+                        <td colSpan={5}>No API tokens yet.</td>
+                      </tr>
+                    ) : (
+                      apiTokens.map((token) => (
+                        <tr key={token.id}>
+                          <td>{token.name}</td>
+                          <td>{token.token_prefix}</td>
+                          <td>{token.is_active ? "active" : "disabled"}</td>
+                          <td>{token.last_used_at || "never"}</td>
+                          <td className="retro-actions-cell">
+                              <div className="retro-actions-row">
+                                <button type="button" className="retro-icon-button" onClick={() => openEditApiTokenModal(token)} title="Edit">✎</button>
+                                <button type="button" className="retro-icon-button" onClick={() => handleToggleApiToken(token)} title={token.is_active ? "Disable" : "Enable"}>⏻</button>
+                                <button type="button" className="retro-icon-button" onClick={() => openDeleteApiTokenModal(token.id)} title="Delete">🗑</button>
+                              </div>
+                            </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+
+                <button type="button" className="retro-add-button" onClick={openCreateApiTokenModal}>[+]</button>
+              </div>
+
               {environments.length === 0 ? (
                 <p>No environments yet.</p>
               ) : (
@@ -952,7 +959,6 @@ export function DashboardPage() {
                     key={environment.id}
                     environment={environment}
                     parameters={parametersByEnvironmentId[environment.id] || []}
-                    apiTokens={apiTokensByEnvironmentId[environment.id] || []}
                     isCollapsed={collapsedEnvironmentIds.includes(environment.id)}
                     onToggleCollapse={toggleEnvironmentCollapse}
                     onEditEnvironment={openEditEnvironmentModal}
@@ -961,10 +967,6 @@ export function DashboardPage() {
                     onEditParameter={openEditParameterModal}
                     onToggleParameter={handleToggleParameter}
                     onDeleteParameter={openDeleteParameterModal}
-                    onAddApiToken={openCreateApiTokenModal}
-                    onEditApiToken={openEditApiTokenModal}
-                    onToggleApiToken={handleToggleApiToken}
-                    onDeleteApiToken={openDeleteApiTokenModal}
                   />
                 ))
               )}

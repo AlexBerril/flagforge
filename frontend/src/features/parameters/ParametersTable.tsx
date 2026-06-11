@@ -3,7 +3,6 @@ import type { Parameter } from "../../api/parametersApi";
 type ParametersTableProps = {
   environmentId: number;
   parameters: Parameter[];
-
   onAddParameter: (environmentId: number) => void;
   onEditParameter: (environmentId: number, parameter: Parameter) => void;
   onToggleParameter: (environmentId: number, parameter: Parameter) => void;
@@ -43,33 +42,12 @@ export function ParametersTable({
                 <td>{parameter.type}</td>
                 <td>{formatParameterValue(parameter.value)}</td>
                 <td>{parameter.is_active ? "active" : "disabled"}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="retro-icon-button"
-                    onClick={() => onEditParameter(environmentId, parameter)}
-                    title="Edit"
-                  >
-                    ✎
-                  </button>
-
-                  <button
-                    type="button"
-                    className="retro-icon-button"
-                    onClick={() => onToggleParameter(environmentId, parameter)}
-                    title={parameter.is_active ? "Disable" : "Enable"}
-                  >
-                    ⏻
-                  </button>
-
-                  <button
-                    type="button"
-                    className="retro-icon-button"
-                    onClick={() => onDeleteParameter(environmentId, parameter.id)}
-                    title="Delete"
-                  >
-                    🗑
-                  </button>
+                <td className="retro-actions-cell">
+                  <div className="retro-actions-row">
+                    <button type="button" className="retro-icon-button" onClick={() => onEditParameter(environmentId, parameter)} title="Edit">✎</button>
+                    <button type="button" className="retro-icon-button" onClick={() => onToggleParameter(environmentId, parameter)} title={parameter.is_active ? "Disable" : "Enable"}>⏻</button>
+                    <button type="button" className="retro-icon-button" onClick={() => onDeleteParameter(environmentId, parameter.id)} title="Delete">🗑</button>
+                  </div>
                 </td>
               </tr>
             ))
@@ -77,11 +55,7 @@ export function ParametersTable({
         </tbody>
       </table>
 
-      <button
-        type="button"
-        className="retro-add-button"
-        onClick={() => onAddParameter(environmentId)}
-      >
+      <button type="button" className="retro-add-button" onClick={() => onAddParameter(environmentId)}>
         [+]
       </button>
     </>

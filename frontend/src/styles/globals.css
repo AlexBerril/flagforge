@@ -587,3 +587,124 @@ button.retro-choice-button-active {
 .retro-title-home:hover {
   text-decoration: underline;
 }
+
+/* unified retro buttons */
+
+.retro-icon-button,
+.retro-small-button,
+.retro-collapse-button,
+.retro-add-button {
+  border: 2px solid var(--black);
+  background: var(--button);
+  color: var(--black);
+  font-family: inherit;
+  font-weight: bold;
+  line-height: 1;
+  box-shadow: var(--inset-out);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+  appearance: none;
+}
+
+.retro-icon-button,
+.retro-small-button {
+  width: 36px;
+  height: 30px;
+  min-width: 36px;
+  padding: 0;
+  margin: 0;
+  font-size: 17px;
+}
+
+.retro-collapse-button {
+  width: 54px;
+  height: 42px;
+  min-width: 54px;
+  padding: 0;
+  margin: 0;
+  font-size: 18px;
+}
+
+.retro-add-button {
+  width: auto;
+  height: 42px;
+  min-width: 58px;
+  padding: 0 12px;
+  margin: 14px 0 18px;
+  font-size: 22px;
+}
+
+.retro-add-button.big {
+  margin-top: 22px;
+}
+
+.retro-icon-button:active,
+.retro-small-button:active,
+.retro-collapse-button:active,
+.retro-add-button:active {
+  box-shadow: var(--inset-in);
+}
+
+.retro-actions-row,
+.environment-actions,
+.environment-title,
+.environment-header,
+.environment-card-title {
+  display: flex;
+  align-items: center;
+}
+
+.retro-actions-row {
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.retro-actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  padding: 5px 8px !important;
+  vertical-align: middle;
+}
+
+.retro-table th:last-child,
+.retro-table td:last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.retro-table td:last-child button {
+  margin: 0 2px;
+}
+
+.environment-header,
+.environment-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.environment-title,
+.environment-card-title {
+  gap: 12px;
+}
+
+.environment-actions,
+.environment-card-header .retro-project-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0;
+}
+
+.environment-title h3,
+.environment-card-title h3,
+.environment-card-header h3 {
+  margin: 0;
+  font-size: 20px;
+}

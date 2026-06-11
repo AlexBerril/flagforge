@@ -90,7 +90,7 @@ class ApiTokenResponse(BaseModel):
 
     id: int
     name: str
-    environment_id: int
+    project_id: int
     token_prefix: str
     is_active: bool
     created_at: datetime
@@ -105,7 +105,7 @@ class ApiTokenUpdate(BaseModel):
 class ApiTokenCreatedResponse(BaseModel):
     id: int
     name: str
-    environment_id: int
+    project_id: int
     plain_token: str
     token_prefix: str
     is_active: bool
